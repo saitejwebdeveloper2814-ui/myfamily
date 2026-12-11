@@ -1,0 +1,6 @@
+{
+  "name": "My Family",
+  "description": "A private heirloom family archive to preserve photographs, milestone folders, and member profiles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

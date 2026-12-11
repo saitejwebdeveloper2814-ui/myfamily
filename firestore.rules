@@ -1,0 +1,153 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection test document for startup SDK verification
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // Global Reusable Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Schema Validators
+    function isValidProfile(data, profileId) {
+      return data.keys().hasAll(['id', 'name', 'dateOfBirth', 'photoDataUrl', 'isPublic', 'createdAt'])
+        && data.keys().hasOnly(['id', 'name', 'dateOfBirth', 'photoDataUrl', 'isPublic', 'createdAt'])
+        && data.id == profileId
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.dateOfBirth is string && data.dateOfBirth.size() == 10 && data.dateOfBirth.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.photoDataUrl is string && data.photoDataUrl.size() >= 5 && data.photoDataUrl.size() <= 300000
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFolder(data, folderId) {
+      return data.keys().hasAll(['id', 'name', 'description', 'coverImage', 'sortOrder', 'isPublic', 'createdAt'])
+        && data.keys().hasOnly(['id', 'name', 'description', 'coverImage', 'sortOrder', 'isPublic', 'createdAt'])
+        && data.id == folderId
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.description is string && data.description.size() <= 240
+        && data.coverImage is string && data.coverImage.size() >= 5 && data.coverImage.size() <= 300000
+        && (data.sortOrder is int || data.sortOrder is float)
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSubfolder(data, subfolderId) {
+      return data.keys().hasAll(['id', 'folderId', 'folderName', 'name', 'isPublic', 'createdAt'])
+        && data.keys().hasOnly(['id', 'folderId', 'folderName', 'name', 'isPublic', 'createdAt'])
+        && data.id == subfolderId
+        && isValidId(data.id)
+        && isValidId(data.folderId)
+        && data.folderName is string && data.folderName.size() >= 1 && data.folderName.size() <= 80
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPhoto(data, photoId) {
+      return data.keys().hasAll([
+          'id', 'folderId', 'folderName', 'subfolderId', 'subfolderName',
+          'title', 'fileName', 'imageDataUrl', 'thumbnailDataUrl', 'isPublic', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'folderId', 'folderName', 'subfolderId', 'subfolderName',
+          'title', 'fileName', 'imageDataUrl', 'thumbnailDataUrl', 'isPublic', 'createdAt'
+        ])
+        && data.id == photoId
+        && isValidId(data.id)
+        && isValidId(data.folderId)
+        && data.folderName is string && data.folderName.size() >= 1 && data.folderName.size() <= 80
+        && isValidId(data.subfolderId)
+        && data.subfolderName is string && data.subfolderName.size() >= 1 && data.subfolderName.size() <= 100
+        && data.title is string && data.title.size() <= 140
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 180
+        && data.imageDataUrl is string && data.imageDataUrl.size() >= 5 && data.imageDataUrl.size() <= 650000
+        && data.thumbnailDataUrl is string && data.thumbnailDataUrl.size() >= 5 && data.thumbnailDataUrl.size() <= 180000
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp;
+    }
+
+    // Profiles Collection
+    match /profiles/{profileId} {
+      allow get: if isValidId(profileId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+      allow create: if isValidId(profileId)
+        && isValidProfile(incoming(), profileId)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(profileId)
+        && isValidProfile(incoming(), profileId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'dateOfBirth', 'photoDataUrl']);
+      allow delete: if isValidId(profileId) && existing().isPublic == true;
+    }
+
+    // Main Event Folders Collection
+    match /folders/{folderId} {
+      allow get: if isValidId(folderId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+      allow create: if isValidId(folderId)
+        && isValidFolder(incoming(), folderId)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(folderId)
+        && isValidFolder(incoming(), folderId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'coverImage', 'sortOrder']);
+      allow delete: if isValidId(folderId) && existing().isPublic == true;
+    }
+
+    // Subfolders Collection
+    match /subfolders/{subfolderId} {
+      allow get: if isValidId(subfolderId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+      allow create: if isValidId(subfolderId)
+        && isValidSubfolder(incoming(), subfolderId)
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/folders/$(incoming().folderId));
+      allow update: if isValidId(subfolderId)
+        && isValidSubfolder(incoming(), subfolderId)
+        && incoming().id == existing().id
+        && incoming().folderId == existing().folderId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'folderName']);
+      allow delete: if isValidId(subfolderId) && existing().isPublic == true;
+    }
+
+    // Family Photos Collection
+    match /photos/{photoId} {
+      allow get: if isValidId(photoId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+      allow create: if isValidId(photoId)
+        && isValidPhoto(incoming(), photoId)
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/folders/$(incoming().folderId))
+        && exists(/databases/$(database)/documents/subfolders/$(incoming().subfolderId));
+      allow update: if isValidId(photoId)
+        && isValidPhoto(incoming(), photoId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title']);
+      allow delete: if isValidId(photoId) && existing().isPublic == true;
+    }
+  }
+}

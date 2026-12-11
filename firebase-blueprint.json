@@ -1,0 +1,200 @@
+{
+  "entities": {
+    "FamilyProfile": {
+      "title": "FamilyProfile",
+      "description": "A registered family member profile with name, portrait photo, and date of birth.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "photoDataUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300000
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "dateOfBirth", "photoDataUrl", "isPublic", "createdAt"]
+    },
+    "EventFolder": {
+      "title": "EventFolder",
+      "description": "A primary family event folder such as Function, Milestone, or Marriage.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "coverImage": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300000
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "description", "coverImage", "sortOrder", "isPublic", "createdAt"]
+    },
+    "EventSubfolder": {
+      "title": "EventSubfolder",
+      "description": "A subfolder inside a main event folder for organizing specific occasions.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "folderId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "folderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "folderId", "folderName", "name", "isPublic", "createdAt"]
+    },
+    "FamilyPhoto": {
+      "title": "FamilyPhoto",
+      "description": "A family photograph stored inside an event folder and subfolder.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "folderId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "folderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "subfolderId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "subfolderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "imageDataUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 650000
+        },
+        "thumbnailDataUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 180000
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "folderId",
+        "folderName",
+        "subfolderId",
+        "subfolderName",
+        "title",
+        "fileName",
+        "imageDataUrl",
+        "thumbnailDataUrl",
+        "isPublic",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/FamilyProfile" },
+      "description": "Registered family member profiles displayed at startup and in the Profiles folder."
+    },
+    "/folders/{folderId}": {
+      "schema": { "$ref": "#/entities/EventFolder" },
+      "description": "Main event category folders such as Function, Milestone, and Marriage."
+    },
+    "/subfolders/{subfolderId}": {
+      "schema": { "$ref": "#/entities/EventSubfolder" },
+      "description": "Subfolders nested inside each main event folder."
+    },
+    "/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/FamilyPhoto" },
+      "description": "Uploaded family photographs belonging to a main folder and subfolder."
+    }
+  }
+}
